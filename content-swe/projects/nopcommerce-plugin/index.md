@@ -1,5 +1,5 @@
 ---
-title: nopCommerce "discontinued" plugin
+title: A "discontinued" plugin for nopCommerce
 slug: nopcommerce-plugin
 tagline: Adds a "discontinued" state to products, backend to storefront.
 roles:

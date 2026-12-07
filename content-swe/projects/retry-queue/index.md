@@ -1,7 +1,7 @@
 ---
 title: API Retry queue
 slug: retry-queue
-tagline: Makes failed API calls recoverable on an unreliable network.
+tagline: Makes failed API calls recoverable on an unreliable network using a queue system.
 roles:
   - Fullstack developer
 team: solo

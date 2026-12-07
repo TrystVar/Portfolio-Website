@@ -1,5 +1,5 @@
 ---
-title: Graph theory
+title: Graph theory connectivity testing
 slug: graph-theory
 tagline: Graph algorithms with NetworkX for a university course.
 roles:
