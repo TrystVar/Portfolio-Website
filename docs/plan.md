@@ -1,40 +1,236 @@
-# Project overview
+# Game Dev Portfolio: Development Checklist
 
-Two portfolio sites served by one ASP.NET Core Razor Pages (.NET 10) codebase. Each site is a separate instance; `Content__Root` selects its content folder.
+Purpose: a portfolio site for a PhD application (information technology / game development, Sweden).
+Stack: ASP.NET Core Razor Pages (.NET 10), HTML, CSS, JavaScript. Hosted on a home server.
 
-| Site | Content | Theme | Home |
-|------|---------|-------|------|
-| Game development | `content/` | dark | project grid |
-| Software engineering | `content-swe/` | light (`theme: light`) | CV first (`home: cv`) |
+**Two sites, one project:** the same codebase serves the game-dev site (`trystvar.dev`, content in `content/`, dark theme, project grid home) and a software-engineering site (`code.trystvar.dev`, content in `content-swe/`, light theme, CV-first home, `home: cv` and `theme: light` in its `site.yml`). Each is a separate instance chosen by `Content__Root`; they link to each other through one project card each (ESSOMENIC on the SWE site, a mini-project on the game site). The SWE site's code (theme, CV-first home, external project `url`, `swe` launch profile on port 5161 next to `http` on 5160) was merged to `main` on 2026-11-27 and is covered by the stage gates for both sites. Everything below applies to both sites unless it says otherwise.
+Source of games: https://trystvar.itch.io/
 
-Each site links to the other through one project card.
+**Positioning:** a general game-dev portfolio, not a PhD-specific site. It is designed so that the PhD criteria are easy to verify: digital game development, interdisciplinary teams, external stakeholders, playtesting and player-data analysis, tool development and UX, quantitative and qualitative methods, communication across roles, and English communication. These appear as general-purpose tags and "Highlights" (e.g. Playtesting, Stakeholders, Award), not as PhD wording.
 
 ## Architecture
 
-- **Solution:** `Portfolio.Web` (Razor Pages) and `Portfolio.Tests` (xUnit, `WebApplicationFactory`).
-- **Content:** one folder per project under `projects/<slug>/` with `index.md` (YAML header plus Markdown body) and its media. CV data is in `cv.yml` and site settings in `site.yml`. Field reference: [content/README.md](../content/README.md).
-- **Frontend:** plain CSS with design tokens, a small ES module for filtering, inline SVG icons. No framework or build step.
-- **Hosting:** one Docker image run as two containers behind Caddy, which routes by host name.
+- **Solution:** `Portfolio.Web` (Razor Pages) and `Portfolio.Tests` (xUnit, `WebApplicationFactory`; no front-end or style tests).
+- **Content:** one folder per project, `content/projects/<slug>/`, containing `index.md` and its images and media. The YAML header holds the structured fields, and the Markdown body holds the write-up. Parsed with YamlDotNet (Stage 2); Markdig renders the body in Stage 3. CV data lives in `content/cv.yml`, and site-wide settings (name, intro, nav, social links) live in `content/site.yml`.
+- **Project fields:** `title`, `slug`, `tagline`, `roles[]`, `team` (size, or `solo`), `engine`, `context` (e.g. Global Game Jam 2026, course, personal), `year`, `order`, `featured`, `draft`, `type` (`team`, `solo`, `mod` or `thesis`), `size` (`full` default, or `mini`), `tags[]`, `highlights[]`, `cover`, `coverAlt`, `media[]`, `links[]`. A `mini` project has no cover or media. The design doc has the required/optional table.
+- **Adding and removing projects (no code changes):**
+  - Add: create `content/projects/<slug>/` with `index.md` and a cover, then restart or redeploy.
+  - Remove: delete the folder, or set `draft: true` to hide it without losing it.
+  - Reorder: change `order`. `featured: true` puts a project in the top row.
+  - Filter chips are built from the roles and types present in the content, using the fixed role-to-group map (design doc, "Roles to filter groups"). Unknown roles still show on cards but make no chip; tags are not filters.
+  - A `README` in `content/` documents every field with a copy-paste template.
+- **Links to other websites:** `links[]` on each project is a list of `{ label, url, kind }`, where `kind` is one of `itch`, `steam`, `github`, `video`, `press`, `website` or `other`. `kind` picks the icon, and anything unknown falls back to a generic link icon. `site.yml` holds the site-wide links (itch.io profile, GitHub, LinkedIn; no email is published). External links open in a new tab with `rel="noopener noreferrer"`, an external-link icon, and screen-reader text. Validation requires absolute `https` URLs.
+- **Extensible pages:** new top-level pages (e.g. a Research or Thesis page later) are a new Razor Page plus a nav entry in `site.yml`.
+- **Validation:** content is loaded and validated at startup (required fields, valid URLs, unique slugs, cover file exists, known `kind` values), and the app refuses to start on bad content. The error message names the file and field.
+- **Pages:**
+  - `/`: an intro banner (the `intro` lead line plus the CV `summary` from `site.yml`, see the design doc's "Home intro banner"), then the project grid.
+  - `/projects/{slug}`: a detail page that can be linked to directly, with media first, then roles, team, engine and context, highlights, the write-up, a "What I learned" section, and the project's links (itch.io, Steam, GitHub, video, press, and so on).
+  - `/cv`: the CV as its own page, with a **Download PDF** button and icon at the top, then Experience and Education, drawn as a newest-first journey (layout C, "date ledger"), then a compact "Skills and languages" strip below Education. No summary, projects, publications or contact details.
+- **Filtering:** by role (Design, Programming, Art, Audio, Management) and by type (Solo, Team, Mod, Thesis), generated from the content. Filtering happens on the server via the query string (e.g. `/?role=audio`), so it works without JS and the links can be shared. JS only makes it instant, without reloading the page.
+- **Frontend:** plain CSS with design tokens, and a small ES module for filtering. No framework and no build step. Icons are inline SVG.
+- **Media:** cover images and MP4 clips are copied to the server, not loaded from itch.io. They're lazy-loaded with fixed dimensions.
+- **Privacy:** no analytics and no cookies.
+- **CV PDF:** a file the developer uploads to `content/files/cv.pdf` (served at `/files/cv.pdf`). The site doesn't generate it.
+- **Hosting:** one Docker image run as two containers in one compose file (`game` with `content/`, `swe` with `content-swe/`, each mounted as a volume), behind one Caddy that routes by host name (`trystvar.dev` to `game`, `code.trystvar.dev` to `swe`; HTTPS and security headers) and one Cloudflare Tunnel with both hostnames sending to Caddy, with edge caching to cover short outages. Host routing lives in Caddy and the tunnel, never in app code. Uptime monitoring with alerts for both hosts. A static backup copy is optional.
 
-| Module | Responsibility |
-|--------|----------------|
-| `Content/Models` | Records for projects, links, CV and site settings. |
-| `Content/Parsing` | Reads one `index.md` or YAML file into a model. |
-| `Content/Validation` | Checks a parsed model set; errors name file and field. |
-| `Content/Repository` | Loads content at startup, skips drafts and `_` folders, orders and exposes queries. |
-| `Filtering` | Filters projects by `role` and `type` and builds the filter chips. |
-| `Pages` | Razor Pages and partials. |
-| `wwwroot/css`, `wwwroot/js` | Tokens, base and component styles, print styles; progressive-enhancement filtering. |
-| `deploy/` | Dockerfile, compose, Caddyfile, server scripts. |
+## Modules (separate responsibilities)
+Each module has one job and is tested on its own. A change should touch as few modules as possible.
 
-## Status
+| Module | Responsibility | Depends on |
+|--------|----------------|------------|
+| `Content/Models` | `Project`, `ProjectLink`, `CvProfile`, `SiteSettings` records. No logic. | nothing |
+| `Content/Parsing` | Read one `index.md` / YAML file into a model (YamlDotNet; the Markdown body is kept raw in `Project.Body`). | Models |
+| `Content/Validation` | Check a parsed model set; return errors that name file and field. Pure, no I/O. | Models |
+| `Content/Repository` | Load all folders at startup, skip drafts and `_` folders, order, expose read-only queries. | Parsing, Validation |
+| `Filtering` | Pure function: projects + query (`role`, `type`) → filtered list and available chips. | Models |
+| `Pages` | Razor Pages and partials (cards, link bar, icons). Render only, no business logic. | Repository, Filtering |
+| `wwwroot/css` | `tokens.css` (all colours, only tokens in use), `base.css`, `components.css`, `pages.css`, print. | nothing |
+| `wwwroot/js` | `filter.js` (mirrors the server filter rules). It works or is absent; it is not required. | nothing |
+| `deploy/` | Dockerfile, compose, Caddyfile, tunnel config. | the built app |
 
-- [x] Foundation: solution, test project, CI, layout, design tokens
-- [x] Content model, parsing, validation and loading
-- [x] Project grid, filtering and project detail pages
-- [x] CV page with PDF download and print styles
-- [x] Interactivity and accessibility: instant filtering, skip link, focus states, reduced motion, responsive layout
-- [x] Quality gates: Lighthouse 90+ in every category, dead code removed
-- [x] Deployment: health check, Docker image and compose, Caddy, tunnel and DNS, monitoring, smoke checks, backups
-- [x] Launch: meta tags, Open Graph and favicon per site, proofreading, link and media checks, cross-site links, README
-- [x] Software engineering site: light theme, CV-first home, external project URLs, content
+## Workflow (every feature)
+
+**Commit rule (always true):** checkpoints (large features and stages, see Checkpointing) are committed, pushed, merged or tagged only with explicit approval from the human developer (the site owner): the main session shows the gate output and the proposed commit message, then asks. A **small issue** is committed and pushed to the stage branch by the main session without asking, but only once the feature gates are green and the reviewer verdict is Yes. Pull requests, merges, tags, reverts, resets and anything on `main` always need approval. Subagents never commit.
+
+### Gates
+- **Feature gates** (before every commit): `dotnet build` with 0 warnings, `dotnet test` all passing, `dotnet format --verify-no-changes`, and the site starts with `dotnet watch --project src/Portfolio.Web` (from Stage 1).
+- **Stage gates** (before a stage is declared done): the feature gates, plus every page that exists returns the expected HTTP status, plus the refactoring pass and a reviewer verdict on `git diff main...HEAD`.
+
+### Agent roles (multi-agent collaboration)
+Each agent owns one responsibility and hands off to the next. No agent does another's job. "Developer agent" below means `.claude/agents/developer.md`; "the human developer" means the site owner.
+
+| Agent | Owns | Never does |
+|-------|------|------------|
+| **developer** | Requirements analysis, codebase study, base implementation with its test-first unit tests, refinement | Commit, tick unverified items, edit docs |
+| **tester** | Broadening tests once a base implementation exists (only necessary logic and integration tests; no front-end or style tests), reproducing bugs as failing tests | Change production code, weaken tests, commit |
+| **reviewer** | Read-only reflection: checks code and tests against requirements, spec and rules | Edit files, commit |
+| **documenter** | `plan.md` ticks, change log, `content/README.md`, README | Change code or tests, edit the design doc, commit |
+
+### Feature loop (reflection)
+1. **Analyse the requirements** (developer agent). List the plan items covered and write acceptance criteria: what must be true when done, including failure cases. Note any assumptions explicitly.
+2. **Examine the existing codebase** (developer agent). Read the modules this feature touches and the design doc section for it.
+3. **Identify the classes and dependencies** (developer agent). Name the module(s) from the table above, new types, and their dependencies. If a change crosses more than two modules, split the feature.
+4. **Base implementation** (developer agent). Smallest change that meets the acceptance criteria. Logic (parsing, validation, repository, filtering) is built test-first with unit tests for the happy path. Build, test and `dotnet format` must be green; the site must run.
+5. **Generate tests** (tester). Runs only once the base implementation exists. Tests the behaviour against the acceptance criteria, not the code: only the few necessary failure-path and integration tests (`WebApplicationFactory`); no edge-case piles and no Playwright, axe, CSS or markup tests. A bug is reported back to the developer agent as a failing test, never fixed by the tester.
+6. **Reflect: review** (reviewer). Analyse the code and tests for errors and shortcomings, compare them against the acceptance criteria and the design doc, and list missing functionality, wrong assumptions and untested behaviour. Output a verdict.
+7. **Refine** (developer agent, then tester). The developer agent fixes every Critical and Important finding; the tester adds a regression test for each fixed finding and reruns the suite. Then go back to step 6. Stop after the reviewer says "Ready to merge: Yes" or after 3 rounds; if still not ready, stop and ask the human developer for a decision.
+8. **Document** (documenter). Tick verified items, update `content/README.md` if fields changed, add a change-log row for any behaviour or architecture change.
+9. **Commit.** Large feature: checkpoint, the human developer approves or rejects the commit. Small issue: the main session commits and pushes without asking and continues with the next issue (see Checkpointing).
+
+Variations:
+- **One issue = one loop.** If an issue crosses more than two modules, split it into sub-tasks (a checklist in an issue comment). Each sub-task runs the loop and gets its own commit, and all of them `Refs` the same issue.
+- **`type:test` issues** (e.g. unit or integration test suites): the tester leads steps 4–5 and writes the tests; the developer agent only supplies any production code the tests need, and fixes the bugs they find.
+- **`type:checkpoint` issues** use the stage checkpoint below, not this loop.
+- **`owner:human` issues** are done by the human developer (content, domain, manual checks). The agents ask for the input, record it in the repo, and run steps 6, 8 and 9 on the result.
+
+Bug fixes use the same loop from step 5: the tester first reproduces the bug as a failing test, the developer agent fixes the root cause, then review, document and commit (a checkpoint only if the fix is large).
+
+### Checkpointing (rollback points)
+Git and GitHub details (branches, board statuses, issues, commit messages) are in `docs/git-workflow.md`. Each unchecked item below has a matching GitHub issue.
+- Work on a branch per stage: `stage-N-<topic>` (names in `docs/git-workflow.md`). `main` only ever holds validated states. While a stage branch is open, every change (code, docs, content) goes on it; with none open, approved docs-only and Stage 0 content commits may go straight to `main`.
+- **Progress is tracked in two places that must agree:** a plan item is ticked in the same commit that moves its issue to Done on the board. The plan is the scope; the board and the `stage-N-done` tags are the progress.
+- **Checkpoints are for large features and stages only.** A feature is **large** if it touches two or more modules (Modules table), adds a new page or route, or was split into sub-tasks; everything else is **small**. The developer agent states "Size: large" or "Size: small" with the reason in the acceptance-criteria comment (step 1), and the human developer may override it.
+- **Small issue commit:** once step 8 is done, the gates are green (build, tests, format) and the reviewer verdict is Yes, the main session commits, pushes the stage branch and moves the issue to Done without asking, then continues with the next issue in the same session. If anything is red or the reviewer is not at Yes after 3 rounds, it stops and asks instead.
+- **Feature checkpoint (large features):** once step 8 is done, the gates are green and the reviewer verdict is Yes, the proposed commit is shown to the human developer and made only after they approve it. For a feature split into sub-tasks, the checkpoint is the last sub-task; earlier sub-tasks are committed like small issues.
+- Never commit a red state; work in progress stays uncommitted.
+- **Stage checkpoint:** at the end of each stage, run the refactoring pass (remove duplication, fix naming, clear analyzer warnings, `dotnet format`, all tests green with no behaviour change), have the reviewer review `git diff main...HEAD`, then, with the human developer's approval, merge to `main` and tag it `stage-N-done`.
+- **Rollback:** to undo a feature, `git revert` its commit. To abandon a stage, reset the branch to the last `stage-N-done` tag. Both need the human developer's approval. Record any rollback in the change log with the reason.
+- Content (`content/`) and the CV PDF are backed up separately (Stage 7), so code rollback never loses content.
+- **New session after every checkpoint:** once a large-feature or stage checkpoint is committed and pushed (and the board updated), the session stops and reminds the human developer to start a new, empty Claude Code session and paste `docs/implementation-prompt.md`. Work never continues past a checkpoint in the same session; small issues do not end the session. The new session resumes from Git and GitHub alone ("Resuming" in `docs/git-workflow.md`), so nothing from the previous chat is needed.
+
+## Stage 0: Content and decisions (owner items)
+- [x] For each of the 10 games, write your role (done, see `stage0-project-notes.md`).
+- [x] Team size, engine and context for all games.
+- [x] Playtest data confirmed as qualitative (player experience and game feel). Quantitative methods come from the thesis.
+- [x] Thesis: project entry `content/projects/thesis/` (Unreal Engine), content filled in and published (`draft: true` removed).
+- [x] Per game, note any evidence for the criteria: playtesting or player data, tools or UX work, external stakeholders, and methods used (quantitative or qualitative). Owner accepted the gap: no tool development or UX design evidence.
+- [x] Per game, a short write-up and a "what I learned" paragraph.
+- [x] Home page intro line (see `stage0-project-notes.md`).
+- [x] Domain name and server exposure (issue #8), decided 2026-11-26: site name trystvar, domain `trystvar.dev` via Cloudflare Registrar (about $10-11/yr, DNS already on Cloudflare). Hosted on the owner's old always-on laptop, run as a service (systemd for the site and cloudflared) and exposed through Cloudflare Tunnel (no open router ports, free TLS). Fallback: a $4-5 VPS with the same tunnel setup. Running cost: domain plus electricity. **Pending (owner:human): register `trystvar.dev` as late as possible, only when Stage 7 deployment starts; not yet registered. Tracked in #67 (Stage 7).**
+
+## Stage 1: Foundation
+- [x] Create the .NET 10 solution with `Portfolio.Web` and `Portfolio.Tests`.
+- [x] Add `.gitignore`, `.editorconfig`, nullable, and analyzers treated as errors.
+- [x] Add CI that builds and tests on push (GitHub Actions).
+- [x] Set up the shared layout, header and nav (Projects, CV), and footer with contact links.
+- [x] Add a CSS design-token file (colours, spacing, type), dark only.
+- [x] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-1-done`.
+
+## Stage 2: Content model (test-first)
+- [x] Define the `Project`, `ProjectLink`, `CvProfile` and `SiteSettings` models. `CvProfile` holds `experience[]` and `education[]` entries (`title`, `organisation`, `place`, `start`, `end`, optional `note`, `points[]`, `tags[]`), plus `skills[]` (`group`, `items[]`) and `languages[]` (`name`, `level`).
+- [x] Write the folder-per-project loader (skipping `draft: true`), plus the CV and site loaders.
+- [x] Serve project images from `content/projects/<slug>/` through a static-file mapping. Served at `/media/<slug>/<file>` from `Content:Root` (default `content`, Development `../../content`, env var `Content__Root`). Only `.webp .jpg .jpeg .png .gif .mp4`; never drafts, `_`-prefixed folders, hidden files or symlinks; 30-day cache.
+- [x] Add startup validation that refuses to start on bad content and names the file and field. Startup throws one aggregated `ContentValidationException` (file and field per error). Checks: https URLs, slug equals folder name, duplicate slug, solo/team rule, team format, cover and media exist, allowed media extension, path segment rules, no symlinks. A missing `content/projects` folder, `site.yml` or `cv.yml` fails startup. (The temporary exemption that let a missing `content/projects` start empty was removed in #22.)
+- [x] Unit tests: happy path, missing fields, bad or non-https URL, unknown link kind, duplicate slug, missing cover, draft hidden, ordering and featured, empty folder.
+- [x] Integration test: adding a fixture project folder makes it appear, and removing it makes it disappear, with no code change. (Content loads at startup, so the test models a restart. The home page assertion is a 200 plus the project appearing or disappearing in the interim plain-text list, see the next item.)
+- [x] Interim plain-text home list (owner's Stage 2 description): `/` lists non-draft projects as plain text cards (title, roles, links that open in a new tab with "(opens in a new tab)" screen-reader text; no detail links), in the loader's order. Replaced by the styled card grid in Stage 3. Verified: tests in `HomeProjectListTests` and `HomeProjectListContentTests`; the footer test in `PageTests` now excludes `<main>` when checking external links.
+- [x] Write `content/README.md` with field docs and a copy-paste project template. (The hidden `content/projects/_template/` folder now exists.)
+- [x] Turn the Stage 0 notes into project folders, `cv.yml` and `site.yml`. Verified: the real content loads (`RealContentTests`); covers copied, the thesis is a draft, `_template` exists; the `summary` field was added to `site.yml` (2026-11-26). `cv.yml` (`experience[]` and `education[]`, newest first, plus `skills[]` and `languages[]`) is filled from the owner's CV, content only: no email or phone.
+- [x] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-2-done`.
+
+## Stage 3: Projects (home and detail)
+(Stage 2 side of the 2026-11-26 banner change: `SiteSettings.Summary` is parsed and `summary` is in `site.yml`; the banner itself is built in Stage 3.)
+- [x] Home intro banner: the `intro` lead line plus the CV `summary` (from `site.yml`), styled as in the design doc's "Home intro banner"; omitted when `summary` is empty. Verified: tests pass (`HomeIntroBannerTests`, `HomeIntroBannerEdgeCaseTests`); changes in `Pages/Index.cshtml`, `Index.cshtml.cs` and `wwwroot/css/components.css`; with an empty `summary` the intro shows as a plain paragraph (`intro-lead`) instead of the banner; reviewer: ready.
+- [x] Mini-projects (`size: mini`, no cover or media): model and validation (cover optional for mini; unknown `size` fails startup), loader ordering, and content/README.md field docs.
+- [x] Card grid with cover, title, roles, tags, and a link to the detail page; mini-projects as smaller capsules (title, roles, up to 3 tags) below the grid under a "Mini projects" heading, linking to their detail page. Verified: tests pass, build 0 warnings, format clean, reviewer: Ready to merge. Files: `Pages/Index.cshtml`, `Index.cshtml.cs` (`FullProjects`, `MiniProjects`), `Pages/Shared/_ProjectCard.cshtml`, `_ProjectCapsule.cshtml`, `wwwroot/css/components.css`; tests in `ProjectCardGridTests` plus updated `HomeProjectListTests` and `HomeProjectListContentTests`. The whole card (not just the title) shows the focus ring when its link is focused (`:has(:focus-visible)`); a test checks that every card `<img>` `src` is a local `/media/` path; another checks that the full and mini lists are disjoint and together cover every visible project. Content only: every project except Entomo, ESSOMENIC and Card Person (and the draft thesis) now carries the "Game jam" tag. Cards link to `/projects/{slug}`, which returns 404 until the detail page (#27).
+- [x] Query-string filtering by role and type on the server (applies to cards and capsules). Verified: 641 tests pass, build 0 warnings, format clean, reviewer: Ready to merge. Files: `Filtering/` module (`ProjectFilter`, `FilterQuery`, `FilterChipList`, `RoleGroups`, chip records), `Pages/Shared/_FilterChips.cshtml`, `Pages/Index.cshtml` and `Index.cshtml.cs`, `wwwroot/css/components.css`; tests in `ProjectFilterTests`, `HomeFilteringTests` and `HomeFilteringFixtureTests`. Rules: values are the group names (`role`: design, programming, art, audio, management; `type`: solo, team, mod, thesis), case-insensitive and trimmed; unknown or blank values are ignored one by one; a repeated parameter combines with OR within its group (`?role=audio&role=art`), and role and type combine with AND between groups. Chips toggle additively: an active chip removes only its own value, several chips can be active at once, and each active chip has `aria-current`. The Thesis chip shows only when a published thesis exists. Chips are plain links, so no JS is needed. This replaces the original criteria 6 and 7 (an active chip cleared its whole group; repeated parameters were ignored). Stage 5's `filter.js` must follow the same rules.
+- [x] `/projects/{slug}` detail page (media, facts, highlights, write-up rendered with Markdig with raw HTML disabled, reflection, and a link bar built from `links[]` with icons per `kind`; mini-projects have no media). An unknown slug or a draft returns 404. Verified: 917 tests pass, build 0 warnings, format clean, reviewer: Ready to merge, Yes (after 2 rounds). Files: `Pages/Projects/Detail.cshtml` and `.cshtml.cs`, `Content/Rendering/MarkdownRenderer` and `ProjectBody`, `Content/Media/MediaBlock` and `ExternalLinkModel`, `Pages/Shared/_MediaItem`, `_LinkBar`, `_ExternalLink`, `_Icon`, `wwwroot/css/components.css`; validator rule added in `ContentValidator`. Rules: the write-up goes through Markdig with raw HTML disabled; link schemes are http, https, mailto and relative only; `//` links are neutralised; a body `h1` is shown as `h2` and headings in the learned section one level lower; "What I learned" splits on an ATX `## What I learned` heading (setext not supported); `youtube` media is a plain external link; new validator rule: `video` must be `.mp4`, and `image`, `gif` and `cover` must not be `.mp4`; a trailing-slash URL serves the page.
+- [x] Tests: filtering logic, integration tests for the 200 and 404 responses and rendered cards. Verified: 942 tests pass, build 0 warnings, format clean, reviewer: Ready to merge, Yes (after 2 rounds). Files: `tests/Portfolio.Tests/ProjectPagesIntegrationTests.cs` (200 and 404 responses, rendered cards), `MediaUrlTests.cs`; the filtering logic tests already exist (`ProjectFilterTests`, `HomeFilteringTests`). Bug fixed on the way: new `Content/Media/MediaUrl.cs`, shared by `MediaBlock` and the card; the card and capsule cover `src` and slug `href` are now URL-encoded, because covers or slugs such as `a#b c.png` or `odd#1 x` passed validation but broke in the browser.
+- [ ] ~~Add Playwright smoke tests and axe accessibility checks to CI.~~ Dropped (2026-11-26 test cleanup).
+- [x] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-3-done`.
+
+## Stage 4: CV page
+- [x] `/cv` shows Experience and Education as a newest-first journey in layout C (date gutter with end year and "FROM <start year>", spine with square nodes, entry cards with tags). The latest entry of each section (Brygd first in Experience) is marked with a filled `--accent` node. On narrow screens the date stacks above the card and the spine stays on the left. Below Education, a compact "Skills and languages" strip: two plain blocks side by side (stacked on narrow screens), skills grouped with items as tags, languages as name and level, no progress bars or star ratings. Verified (#31): `Pages/Cv.cshtml`, `Pages/Shared/_CvJourney.cshtml`, `CvJourneyModel.cs`, `Content/Models/CvDates.cs`, `components.css`; `CvDatesTests`; build 0 warnings, 280 tests pass; reviewer ready; the newest entry shows a visible "Latest" label; year is the first 4-digit number in start/end text, otherwise shown as written.
+- [x] **Download PDF** button with an icon at the top of the page (`download` attribute, file size shown). Verified (#32): `Content/Media/CvPdf.cs`, `/files/cv.pdf` endpoint in `Program.cs`, `Pages/Cv.cshtml`, `components.css` (`.btn`); `CvPdfTests`, `CvPdfIntegrationTests`; build 0 warnings, 290 tests pass; reviewer ready. Hidden when the PDF is missing.
+- [x] Owner: upload a `cv.pdf` without email and phone to `content/files/cv.pdf` (served at `/files/cv.pdf`; issue #62).
+- [x] Print stylesheet. Verified (#33): `wwwroot/css/print.css`, `@media print` palette remap in `tokens.css`, link in `_Layout.cshtml`; build 0 warnings, 290 tests pass; reviewer ready.
+- [x] Tests: the page renders, entries render newest first, the Skills and languages strip renders (skill groups and items, languages with level), no contact details (email, phone) appear, the PDF link resolves with the correct content type, and the button can be reached by keyboard. Verified (#34): `CvPageIntegrationTests` (4 tests), PDF content type already in `CvPdfIntegrationTests`; build 0 warnings, 294 tests pass; reviewer ready.
+- [x] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-4-done`.
+
+## Stage 5: Interactivity and UX
+- [x] JS enhancement for instant filtering, keeping the URL in sync (`history.replaceState`). Verified (#36): `wwwroot/js/filter.js`, `Filtering/FilterData.cs`, `Index.cshtml(.cs)`, `_FilterChips`, `_ProjectCard`, `_ProjectCapsule`; the server renders all visible projects with non-matching ones `hidden`; build 0 warnings, 300 tests pass; reviewer ready; browser click-through by the owner pending.
+  - Note: `filter.js` must match the server rules: values are group names, case-insensitive and trimmed, unknown or blank values ignored one by one, OR within a group, AND between role and type, chips toggle additively (an active chip removes only its own value, several can be active, each `aria-current`).
+- [x] Skip link, visible focus states, and `prefers-reduced-motion` support (clips and any GIFs not autoplaying, or swapped for a still). Verified (#38): `Pages/Shared/_Layout.cshtml`, `_MediaItem.cshtml`, `Content/Media/MediaBlock.cs`, `base.css`, `print.css`; `SkipLinkTests`, `MediaBlockTests`, `GifMediaIntegrationTests`; build 0 warnings, 306 tests pass; reviewer ready (2 rounds). A gif swaps to the project cover under reduced motion; clips never autoplay.
+- [x] Responsive from 320px to desktop. Verified (#39): CSS only (`base.css`, `components.css`, `tokens.css` `--touch-target`); long strings wrap, controls are 44px on narrow or coarse-pointer screens; build 0 warnings, 306 tests pass; reviewer ready (2 rounds); browser check at 320px by the owner pending.
+- [x] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-5-done`.
+
+## Stage 6: Quality gates (before launch)
+- [x] Lighthouse at 90+ in every category (manual). Verified 2026-11-26 on the dev server: mobile 90/100/100/100, desktop 95/100/100/100.
+- [x] Final cleanup: remove dead CSS and JS, and confirm coverage hasn't dropped. Verified (#46): removed unused `--dither-fade`, `--dither-tile` and `.intro-lead`; 306 tests unchanged; reviewer ready.
+- [x] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-6-done`.
+
+## Stage 7: Deployment (home server, both sites)
+- [x] Register `trystvar.dev` via Cloudflare Registrar (owner:human, #67), before the tunnel and DNS item.
+- [x] `/healthz` endpoint (200 when content loaded), used by the container health check. Verified: HealthzTests (fixture root plus real content and content-swe roots); GET only, so the Docker health check must use GET (curl -f / wget -qO-), not HEAD.
+- [x] Dockerfile and compose file: one image, two services (`game`, `swe`) with `Content__Root` per service, content volumes, health checks and restart policies. `docker compose up` runs both sites locally. Verified: deploy/Dockerfile (aspnet alpine, non-root, wget GET health check) and deploy/compose.yaml (game 127.0.0.1:8080, swe 127.0.0.1:8081, read-only content mounts, read_only rootfs, cap_drop ALL); both containers healthy, / /healthz /cv /files/cv.pdf 200, 404 on unknown paths, CSS text/css under gzip and br, empty or missing content mount makes the process exit with a clear error. Ports are loopback-only; Caddy (#49) will front them.
+- [x] Caddy reverse proxy: host-based routing to the two services, security headers (CSP, HSTS), compression and caching (#49). Verified: deploy/Caddyfile validates (caddy:2) and was run against both containers: host routing, headers, gzip/zstd (br from the app), unknown host gets an empty 404. Plain HTTP behind the tunnel (`auto_https off`, Cloudflare terminates TLS); cloudflared must pass the public Host header. Caching stays with the app (fingerprinted assets are already immutable).
+- [x] Cloudflare Tunnel, DNS and edge caching: records for `trystvar.dev` and `code.trystvar.dev`, one tunnel with both hostnames sending to Caddy. Verified 2026-12-03: both hosts return 200 on `/` and `/healthz` over HTTPS.
+- [x] Uptime monitoring with alerts for both hosts. Owner accepted 2026-12-03 (hosted on a HostUp VPS).
+- [x] Container smoke check (E2E suite removed 2026-11-26) against the published image in Production, for both sites: request the fingerprinted CSS with `Accept-Encoding: gzip, br` and assert a non-empty body and `text/css`; request `/` and a 404 slug; confirm the SWE host returns `data-theme="light"`. The thrown-exception check cannot run in a deployed container (no throw endpoint in production); it is covered by an xUnit `WebApplicationFactory` test in Production with a test-only throwing startup filter (`ProductionErrorHandlerTests`). Script: `deploy/smoke.sh`. Verified: smoke.sh 8/8 PASS against both compose services; CI job `container-smoke`; ProductionErrorHandlerTests passes.
+- [x] Back up `content/`, `content-swe/` and both CV PDFs. `deploy/backup.sh` archives both folders (PDFs included) with rotation; manually verified (produced a readable 16 MB archive). Owner decided 2026-12-03 no server-side backup is needed (content is in Git, hosted on a HostUp VPS).
+- [x] Optional: a static backup copy of each site on a free host. (Skipped by owner 2026-12-03; hosted on a HostUp VPS.)
+- [ ] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-7-done`.
+
+## Stage 8: Launch (both sites)
+- [x] Meta tags, Open Graph previews, and a favicon, per site (name, tagline and intro come from each `site.yml`). (#55, done in 9139eb0)
+- [ ] Final proofread: the game site against the PhD criteria list, the SWE site against the software-engineering resume.
+- [ ] Check every external link (itch.io, GitHub), the media, and both CV PDF downloads on mobile.
+- [ ] Each site has exactly one card linking to the other, and both links work on the live hosts.
+- [ ] Put the URLs on the CVs and applications (game site for the PhD, `code.` for software-engineering roles).
+- [x] Write the repository `README.md`: what the two sites are, how to run and test them (both launch profiles), how to add content (pointing to `content/README.md`), and how to deploy. (#63)
+- [ ] **Checkpoint:** reviewer verdict "Ready to merge: Yes" on the stage diff, all gates green, and with the human developer's approval merged to `main` and tagged `stage-8-done`.
+
+## Software engineering site (`code.trystvar.dev`)
+Merged to `main` as an out-of-stage change before Stage 7 (see the change log). Mockup A (single column): intro and Download CV, tech-stack box, Experience, three project cards, Education, Languages: https://claude.ai/artifact/7iXuw3R6fzg5ifY17bMnQm
+- [x] Code: `theme` and `home` in `site.yml` (invalid values fail startup), light palette under `[data-theme="light"]`, CV-first home, stack tags and external project `url`, page titles and meta from `site.yml`, `swe` launch profile, tests (335 passing on 2026-11-27).
+- [ ] Content (owner): `content-swe/files/cv.pdf` is in place; replace the placeholder GitHub links and the retry queue "Approach" in `content-swe/projects/` (retry-queue, nopcommerce-plugin, graph-theory). ESSOMENIC and the game-site card are done.
+- [ ] Deployment, monitoring, backup and launch checks for this site are in Stages 7 and 8 above.
+
+## Separate tasks (not part of the stages above)
+- [x] **Cover images and media:** 16:9 1280x720 WebP covers with alt text, and MP4 gameplay clips, for the 8 full projects (done 2026-11-26; Terrestrial Truckin' Tetris has no clip; the thesis keeps its placeholder cover). Baboons of Babel and Card person become mini-projects (no cover or media, see #65), so their `cover.png` files go in that issue.
+
+## Change log
+| Date | Change | Reason | Stages affected |
+|------|--------|--------|-----------------|
+| 2026-11-24 | Visual direction set: Option A, dark dithered background, retro Game Boy / Tower of Sacrifice accents | Developer's choice after mockups | 1, 3, 5 |
+| 2026-11-24 | Final palette: Tower of Sacrifice colours with a Game Boy green accent (#9bbc0f), plus self-hosted Source Serif 4 and Silkscreen fonts (superseded: Silkscreen replaced by Pixelta, see the 2026-11-25 'Footer contact text and fonts' row) | Chosen from the second round of mockups | 1, 3, 5 |
+| 2026-11-25 | Added module boundaries, agent roles, a reflection-based feature loop and git checkpoints (per-feature commits, `stage-N-done` tags, rollback rules); replaces the old "Working rules" | Make each change reviewable, testable in isolation and reversible | All |
+| 2026-11-25 | Tester runs after the base implementation (and first, for bug reproduction); every commit, merge and tag needs the human developer's approval | Tests target real behaviour; the owner keeps control of history | All |
+| 2026-11-25 | Added `docs/git-workflow.md`: GitHub issues per plan item, milestones per stage, project board statuses tied to the feature loop; pushing also needs approval | Track progress outside the repo and keep Git steps consistent | All |
+| 2026-11-25 | Aligned plan, implementation prompt and git workflow: gates defined once, resume procedure (any stage), branch names per stage, rules for test, checkpoint and human-owned issues, plan ticks and board kept in step | The prompt can be pasted at any point and continue from the repo and board state | All |
+| 2026-11-25 | Start a new, empty session after every feature and stage checkpoint; the implementation prompt resumes from Git and GitHub | Keep each session's context small and focused; the repo and board hold all state | All |
+| 2026-11-25 | Checkpoints (approval and new session) only for large features and stages; small issues are committed and pushed to the stage branch automatically once gates and reviewer are green | Fewer interruptions for small changes; rollback points stay at meaningful boundaries | All |
+| 2026-11-25 | Design tokens: text on `--dusk` fails AA (bone 4.48, mist 2.82, accent 3.96), so tags use a `--night-2` fill (see the tag styling row and the design doc). Fonts: see the 2026-11-25 'Footer contact text and fonts' row | Contrast computed against WCAG AA | 1, 3 |
+| 2026-11-25 | Shared layout: the footer ships with itch.io, GitHub (https://github.com/TrystVar) and LinkedIn (https://www.linkedin.com/in/parsa-fadaeikhedmat-b52772174/), supplied by the owner on 2026-11-25; the contact email is not published (the footer shows plain text instead, see the 2026-11-25 'Footer contact text and fonts' row). The links move into `site.yml` in Stage 2. The home page and `/cv` are labelled placeholders. `public partial class Program;` removed from `Program.cs` (ASP0027, not needed in .NET 10; tests still use `WebApplicationFactory<Program>`). The layout header is transparent with solid brand and nav panels so the dusk dither fade shows. | Facts only from the Stage 0 notes; visual direction | 1, 2 |
+| 2026-11-25 | Tag styling decided by the owner: tags/chips use `--night-2` as fill with a 2px `--dusk` border and `--bone`/`--accent` text (8.33:1 / 7.37:1), never text on a `--dusk` fill (bone 4.48, mist 2.82, accent 3.96 fail AA). This overrides the design doc's "dusk for tag backgrounds" wording; the design doc is not edited here (pending wording update, owner to request) (superseded: design doc updated 2026-11-25, see the Dark only row) | WCAG AA | 3, 5 |
+| 2026-11-25 | Dark only: light theme, theme toggle, `theme.js` and `prefers-color-scheme` handling removed from the design doc, plan, prompt and issues (#37 closed as not planned, #13 retitled); the tag styling decision (night-2 fill, 2px dusk border) is now in the design doc. The site is a single dark theme | Owner can't preview a second theme; a single theme keeps the site simple | 1, 5 |
+| 2026-11-25 | Footer contact text and fonts: the footer shows the text "email hidden due to spam bots :(" instead of a mailto link (owner's choice, to avoid spam bots); no email address is published in the site or the repo. Fonts are now self-hosted in wwwroot/fonts: Source Serif 4 Regular and Bold (SIL OFL, license shipped as OFL-SourceSerif4.txt) and Pixelta by Blankids Studio (replaces Silkscreen as the pixel font; use approved by the owner on 2026-11-25, and the owner confirmed the license is fine for personal use; the licence terms (personal use only, nothing on web embedding) are summarised in LICENSE-Pixelta.txt; the owner reviewed the terms and accepted them for this site, so the font stays). The pixel font is applied to nav links, the brand tagline and the footer label only. Pixelta lacks the straight apostrophe, so avoid ' in pixel-font text. Follow-ups: woff2 conversion, preload and font size-adjust metrics in Stage 6/7 | Owner decision on the email and owner-supplied fonts; self-hosting avoids third-party requests | 1, 6, 7 |
+| 2026-11-25 | CV page redefined: Experience and Education, drawn as a newest-first journey (layout C, date ledger, tags, latest entry marked, Brygd on top); `CvProfile` holds `experience[]` and `education[]`; no summary, projects, publications or contact details on the page or in the PDF. Skills and languages returned the same day (owner decision) as a compact "Skills and languages" strip below Education; `CvProfile` also holds `skills[]` (`group`, `items[]`) and `languages[]` (`name`, `level`); summary, projects and publications stay off | Owner wants a journey format with only these two sections; contact details are omitted because the site hides the email | 2, 4 |
+| 2026-11-25 | (a) All unused design tokens, palette and style tokens included, removed from `tokens.css`; they are re-added when a feature needs them, since the front end may change in the final stages. (b) Tests trimmed to behaviour and rules (status codes, landmarks, safe links, no colours outside tokens, `var()` resolution, contrast of used pairs, fonts served); styling tests pinning exact values dropped. (c) The Pixelta licence text supplied by the owner says PERSONAL USE ONLY, NO COMMERCIAL USE and says nothing about web embedding or redistribution; the summary is in `wwwroot/fonts/LICENSE-Pixelta.txt`. Owner decision: the terms were reviewed and accepted for this personal portfolio, so the font stays. | Avoid dead tokens and brittle tests; flag a licence risk | 1, 3, 5, 6 |
+| 2026-11-25 | Docs audit after Stage 1: plan item added for the CV PDF upload (#62); project fields list gained `type` and `coverAlt` and `site.yml` gained `nav` to match the design doc; Open items rewritten; the Stage 0 notes' stale thesis/CV-publication line and team-project count corrected; prompt stage descriptions and questions updated for the CV page | Keep plan, prompt, notes and design doc consistent | 1, 2, 4 |
+| 2026-11-25 | Repository README added to the plan as a Stage 8 item (#63) | Owner agreed; no README existed and none was planned | 8 |
+| 2026-11-25 | `site.yml` gets a `tagline` ("Game developer") replacing the hard-coded "TrystVar on itch.io" line under the name; LinkedIn is a `website` link (no new link kind); validation requires `team: solo` when `type: solo` | Owner decisions while building Stage 2 models | 2, 3 |
+| 2026-11-25 | Markdig is not added in Stage 2: `Content/Parsing` uses YamlDotNet only and keeps the raw Markdown body in `Project.Body`; Markdig and sanitised rendering move to the Stage 3 Pages work | Avoid an unused dependency | 2, 3 |
+| 2026-11-25 | Deviation from the design (startup fails on bad content): a missing `content/projects` folder temporarily started the site empty with a warning; the exemption was removed in #22 (a missing `content/projects`, `site.yml` or `cv.yml` now fails startup) | Stage 1 and test setups have no content yet | 2 |
+| 2026-11-26 | Home intro banner: the CV summary is added to the site as an intro banner on the home page, with the text in `site.yml` (`summary`, optional) and the approved `intro` kept as the lead line. Supersedes, for the home page only, the 2026-11-25 rule that no summary appears (the CV page still has no summary). Design doc (Goals, Decisions, `site.yml`, new "Home intro banner" section, CV page), plan (Pages, Stage 3 item), prompt (Stage 3) and issue #24 updated. Placement decided the same day (option B): home page only, `intro` as the lead line above the `summary`; not on `/cv`. | Owner request: show the CV summary as an intro banner | 2 (model and content), 3 (banner) |
+| 2026-11-26 | Mini-projects: new optional `size: mini` field; a mini has every project field except cover, coverAlt and media, is shown as a small capsule below the card grid, links to a cover-less detail page, and follows the same filters | Owner's design decision: smaller work doesn't need covers | 2 (model, validation, README), 3 |
+| 2026-11-26 | Media standard: covers are 16:9, 1280x720 WebP (under 150 KB), gameplay clips are 1280x720 MP4 (`kind: video`) converted from the owner's GIFs (up to 183 MB); the 8 full projects now ship with them. Baboons of Babel and Card person are the first mini-projects | Consistent card grid, fast pages (Lighthouse), GIFs too heavy | 3 |
+| 2026-11-26 | Owner-requested Stage 2 home list was missing: added an interim plain-text project list on `/` (non-draft projects: title, roles, links); the styled card grid stays in Stage 3 | Stage 2 description | 2, 3 |
+| 2026-11-26 | Docs tidy: removed stale "before Stage 2/3/4" owner prompts (CV content, covers, CV PDF are done); plan no longer says filters come from tags or that the footer has an email; mini-project cover/media rule made consistent in the design doc (optional, never shown, validated if set); Markdig and video wording aligned with the media standard; agent files say subagents never commit | Consistency audit across design, plan, prompt, notes and agent files | All |
+| 2026-11-26 | Type filter gains a Thesis chip (`?type=thesis`); `content/README.md` and `_template` document `size` (`full`/`mini`) ahead of the Stage 3 code, marked as not yet enforced | Owner decision after the docs tidy | 2 (docs), 3 |
+| 2026-11-26 | Home card grid replaces the interim plain-text list: cards and capsules no longer show external links or the "Roles:" label (roles are a plain list) and link to `/projects/{slug}`, which 404 until the detail page (#27); the blanket no-`<img>` assertion in `Page_makes_no_third_party_requests` was dropped because cards now render cover images (only local `/media/` sources) | Stage 3 card grid (#25) | 3 |
+| 2026-11-26 | Filtering: a repeated query parameter (`?role=audio&role=art`) combines with OR within its group (role, type); the groups still combine with AND. Chips toggle individual values. Replaces the first-value-wins behaviour (#26) | Owner decision | 3, 5 (`filter.js` must match) |
+| 2026-11-26 | Domain and hosting (#8): site name trystvar, domain `trystvar.dev` (Cloudflare Registrar, purchase still pending, owner task, deliberately deferred until Stage 7 deployment starts). Hosted on the owner's old always-on laptop (systemd for the site and cloudflared) behind Cloudflare Tunnel, no open router ports; fallback a $4-5 VPS with the same tunnel. Replaces the `example.com` placeholder | Owner decision: lowest cost (domain plus electricity), free TLS | 7 |
+| 2026-11-26 | Project detail page (#27): (a) `kind: youtube` media is shown as a plain external link (`src` is the full URL); no embedded player. (b) New validator rule: `kind: video` needs an `.mp4`; `image`, `gif` and `cover` must not be `.mp4`. (c) Write-up body `h1` is demoted to `h2`, learned-section headings one more level; "What I learned" splits on ATX `## What I learned` only. Open note: the design line "GIFs and videos respect `prefers-reduced-motion`" is not implemented for the detail page (videos use `controls` and `preload="none"`, no autoplay); covered by the Stage 5 reduced-motion item | Keep the page light and safe; match the .mp4 media standard | 3, 5 |
+| 2026-11-26 | Cover `src` and project slug `href` are URL-encoded on cards, capsules and media blocks (new `Content/Media/MediaUrl.cs`) | Names like `a#b c.png` or `odd#1 x` passed validation but produced broken URLs in the browser | 3 |
+| 2026-11-26 | Playwright smoke tests and axe checks added to CI (#29); they run the site in Development because Production without a publish serves empty gzip CSS. Added a Stage 7 item: container smoke check against the published image in Production (fingerprinted CSS with gzip/br, `/`, 404, `/Error` 500; optional E2E against the container) | E2E in Development hides production-only paths | 3, 7 |
+| 2026-11-26 | Test cleanup: removed Playwright/axe E2E, stylesheet, token, markup and edge-case tests (969 → 275 tests), the Playwright/axe packages and the CI browser steps; the tester agent now writes only necessary tests and no front-end or style tests. Earlier Verified counts and file names for removed tests (e.g. #29, banner, card grid) no longer apply | Front-end tests were brittle and costly; keep only logic coverage | All |
+| 2026-11-26 | Home page renders every visible project with non-matching ones `hidden` (plus data attributes) so `filter.js` can filter on the client | Instant filtering needs the data on the page; no-JS result unchanged | 3, 5 |
+| 2026-11-26 | Removed from the plan: JS filter unit/Playwright tests (#40), axe check (#42), keyboard and screen reader pass (#44), cross-browser check (#45). Issues closed as not planned. Stage 6 keeps Lighthouse (#43), final cleanup (#46) and the checkpoint | Owner decision: no extra automated or manual quality passes beyond Lighthouse and cleanup | 5, 6 |
+| 2026-11-27 | Merged the software engineering site plan (`docs/swe-plan.md`, `docs/swe-prompt.md`, now deleted) into this plan as one project: the SWE site's code is on `main` (merge 538f6d1, no stage tag); Stages 7 and 8 now deploy and launch both sites (one image, two containers, one Caddy routing by host, one tunnel with both hostnames; routing replaces the earlier two-ports-in-the-tunnel idea); `/healthz` made an explicit Stage 7 item; git workflow and implementation prompt updated | One deployment path, one set of gates, one prompt for both sites | 7, 8 |
+| 2026-12-03 | Hosting is a HostUp VPS instead of the owner's laptop (same Cloudflare Tunnel setup, the planned fallback). Server backup, uptime monitor and static copy accepted as not needed (content is in Git) | Owner's decision | 7 |
+
+## Open items
+- **Owner, Stage 0:** thesis entry (#4), criteria evidence per game (#5), write-up and "What I learned" per game (#6).
+- **Owner, content still open:** the thesis cover (with #4). Covers, alt text and media for the 8 full projects (#60) are done; Baboons of Babel and Card person become mini-projects (#65).
+- Playtesting, tools/UX and research-methods evidence are the biggest gaps against the PhD criteria.
