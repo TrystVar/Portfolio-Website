@@ -21,12 +21,12 @@ links:
 
 ## Overview
 
-A mod for Caves of Qud, made alone in very limited time, for a game I had never worked on before. 
+A mod for Caves of Qud, made solo in very limited time, by reading documentation and understanding the development process during the mod jam.
 
 ## My role
 
-Solo developer.
+Ideation -> learning the framework -> creating new monsters for the game
 
 ## What I learned
 
-XML modding, and the underlying systems of old-school roguelikes.
+XML modding, and analyzing the underlying systems of games that heavily resemble old-school roguelikes.

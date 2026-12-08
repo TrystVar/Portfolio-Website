@@ -41,6 +41,6 @@ Game designer, sound designer and concept artist in a team of 3.
 
 Creative teamwork, working with gameplay limitations of a game jam such as inputs. 
 
-A working pipeline from concept to developement.
+A working pipeline from concept to development.
 
 Competition in an international context.

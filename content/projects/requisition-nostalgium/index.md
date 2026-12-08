@@ -33,6 +33,12 @@ A weekend jam game made by a team of 5. It is the base game for ESSOMENIC. We de
 
 Sound designer, game designer and composer in a team of 5.
 
+## Development Process
+
+Ideation phase: For this project we used post-it notes as everyone in the team "pitched their idea" and left a note on a whiteboard. We continued with this stage until a few solid and interesting ideas came to us. After which we picked and chose between the post-it notes to create a merge of our favourites. 
+
+Development phase: For this project we worked on whatever we were most comfortable with as we had a limited time. We worked in-person and we constantly updated each other on the status of our tasks and their progress. I asked and made sure that the team was on track and had a shared vision of the project. This is important so that everyone sets clear shared goals and expectations and the final game isn't too far from the initial planning phase.  
+
 ## What I learned
 
 This was my first 48-hour game jam, and it grew into ESSOMENIC. I learned about fast-paced teamwork under a very tight deadline, as well as horror game design and gameplay under time pressure.

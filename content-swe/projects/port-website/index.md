@@ -22,10 +22,10 @@ links:
     kind: github
 ---
 
-This was a personal project of mine in which I intended to showcase my skills and experieces. I used claude for AI assisted coding which helped me develop remarkably faster; this was of course paired with my knowledge of the technology as I closely read and reviewed all the code written by the agents. I used Git Workflows and created Issues that split the project in to stages in order to have a direction to the development. 
+This was a personal project of mine in which I intended to showcase my skills and experiences. I used Claude for AI-assisted coding which helped me develop remarkably faster; this was, of course, paired with my knowledge of the technology as I closely read and reviewed all the code written by the agents. I used GitHub Workflows and created issues that split the project into stages in order to have a direction for the development. 
 
 ## What I learned
-- AI assisted development with git integration. Developed stages for the AI agents to follow as the completed github issues and progressed through PRs. AI was used from the planning phase and creating the impementation prompt to the developement and tuning the final product. 
+- AI-assisted development with git integration. Developed stages for the AI agents to follow as they completed GitHub issues and progressed through PRs. AI was used from the planning phase and creating the implementation prompt to the development and tuning of the final product. 
 
 - Reinforced my knowledge of .NET 10, Javascript and Razor pages
 

@@ -25,7 +25,7 @@ Mixes turn-based card game structure with real-time combat, inspired by World of
 
 ## My role
 
-Game designer and programmer, working alone.
+Game designer and programmer, working solo.
 
 ## What I learned
 
