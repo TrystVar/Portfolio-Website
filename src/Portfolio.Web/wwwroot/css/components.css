@@ -170,6 +170,45 @@
   margin: 0;
 }
 
+/* Typing intro (typing.js), shared by both homes. The ghost holds the finished paragraph's height
+   while the visible copy is still short, so nothing below it moves as the sentence is typed. */
+.typing {
+  position: relative;
+}
+
+.typing__ghost {
+  visibility: hidden;
+}
+
+.typing__text {
+  position: absolute;
+  inset: 0;
+}
+
+/* Block caret, in the accent so it reads as a cursor against both themes under a serif lead. */
+.typing__text::after {
+  content: "";
+  display: inline-block;
+  inline-size: 0.55ch;
+  block-size: 1em;
+  margin-inline-start: 0.12ch;
+  vertical-align: -0.15em;
+  background-color: var(--accent);
+  animation: typing-caret 1.05s step-end infinite;
+}
+
+.typing--done .typing__text::after {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+}
+
+@keyframes typing-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* Project card grid (design doc, "Home page"). The title link is stretched over the card. */
 .project-grid {
   display: grid;
