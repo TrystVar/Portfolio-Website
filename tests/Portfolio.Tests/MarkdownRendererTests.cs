@@ -79,6 +79,52 @@ public class MarkdownRendererTests
     }
 }
 
+public class MarkdownRendererInlineTests
+{
+    [Fact]
+    public void Emphasis_renders_without_a_paragraph_wrapper()
+    {
+        var html = MarkdownRenderer.RenderInline("I am **looking** for a *full-time* role.");
+
+        Assert.Equal("I am <strong>looking</strong> for a <em>full-time</em> role.", html);
+    }
+
+    [Theory]
+    [InlineData("<script>alert(1)</script>", "<script")]
+    [InlineData("hello <b>bold</b>", "<b>")]
+    public void Raw_html_is_not_live(string markdown, string forbidden)
+    {
+        var html = MarkdownRenderer.RenderInline(markdown);
+
+        Assert.DoesNotContain(forbidden, html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Empty_or_whitespace_returns_empty(string markdown)
+    {
+        Assert.Equal(string.Empty, MarkdownRenderer.RenderInline(markdown));
+    }
+
+    [Theory]
+    [InlineData("## Heading")]
+    [InlineData("- one\n- two")]
+    [InlineData("first\n\nsecond")]
+    public void Content_that_is_not_a_single_paragraph_returns_escaped_text(string markdown)
+    {
+        Assert.Equal(System.Net.WebUtility.HtmlEncode(markdown), MarkdownRenderer.RenderInline(markdown));
+    }
+
+    [Fact]
+    public void Plain_text_drops_emphasis_and_link_targets_for_a_meta_description()
+    {
+        var text = MarkdownRenderer.ToPlainText("I am **looking** for a [full-time](https://example.com) role.");
+
+        Assert.Equal("I am looking for a full-time role.", text);
+    }
+}
+
 public class MarkdownRendererExternalLinkTests
 {
     [Theory]

@@ -40,6 +40,13 @@
     el.classList.add('typing');
     el.replaceChildren(ghost, typed, whole);
 
+    // Emphasis and links live in the markup, so the finished paragraph is swapped back in whole:
+    // typing shows plain characters, and the formatting appears with the last one.
+    const settle = () => {
+        typed.innerHTML = markup;
+        el.classList.add('typing--done');
+    };
+
     let shown = '';
     let cancelled = false;
 
@@ -96,16 +103,14 @@
         }
 
         await typeUntil(text.length);
-        if (!cancelled) el.classList.add('typing--done');
+        if (!cancelled) settle();
     }
 
     // For a sentence this long the animation must be skippable: any key or click completes it.
     function finish() {
         if (cancelled) return;
         cancelled = true;
-        shown = text;
-        paint();
-        el.classList.add('typing--done');
+        settle();
     }
 
     addEventListener('keydown', finish, { once: true });

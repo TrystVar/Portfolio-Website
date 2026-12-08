@@ -1,7 +1,8 @@
 @inject Portfolio.Web.Content.Repository.IContentStore Content
+@using Portfolio.Web.Content.Rendering
 @{
     var site = Content.Site;
-    var description = ViewData["Description"] as string ?? site.Intro;
+    var description = ViewData["Description"] as string ?? MarkdownRenderer.ToPlainText(site.Intro);
     var light = site.Theme == Portfolio.Web.Content.Models.SiteTheme.Light;
     var path = Context.Request.Path.Value ?? "/";
     var baseUrl = site.Url;

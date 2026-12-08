@@ -28,58 +28,7 @@ public static class MarkdownRenderer
 
         try
         {
-            var document = Markdown.Parse(markdown, Pipeline);
-
-            // The page template owns the single h1; a body heading never adds another.
-            foreach (var heading in document.Descendants<HeadingBlock>().ToList())
-            {
-                heading.Level = Math.Clamp(Math.Max(heading.Level, 2) + demoteHeadings, 2, 6);
-            }
-
-            foreach (var link in document.Descendants<LinkInline>().ToList())
-            {
-                if (IsSafe(link.Url))
-                {
-                    if (!link.IsImage && IsExternal(link.Url))
-                    {
-                        OpenInNewTab(link);
-                    }
-
-                    continue;
-                }
-
-                if (link.IsImage)
-                {
-                    // No image to show: fall back to the alt text as literal text.
-                    link.ReplaceBy(new LiteralInline(AltText(link)));
-                }
-                else
-                {
-                    link.Url = "#";
-                }
-            }
-
-            foreach (var autolink in document.Descendants<AutolinkInline>().ToList())
-            {
-                if (autolink.IsEmail)
-                {
-                    continue;
-                }
-
-                if (!IsSafe(autolink.Url))
-                {
-                    autolink.ReplaceBy(new LiteralInline(autolink.Url));
-                }
-                else if (IsExternal(autolink.Url))
-                {
-                    // Re-express as a normal link so it gets the same new-tab treatment.
-                    var link = new LinkInline { Url = autolink.Url };
-                    link.AppendChild(new LiteralInline(autolink.Url));
-                    autolink.ReplaceBy(link);
-                    OpenInNewTab(link);
-                }
-            }
-
+            var document = Sanitise(Markdown.Parse(markdown, Pipeline), demoteHeadings);
             return document.ToHtml(Pipeline);
         }
         catch (ArgumentException)
@@ -87,6 +36,97 @@ public static class MarkdownRenderer
             // Markdig rejects pathologically nested input; show it as plain text instead.
             return "<p>" + WebUtility.HtmlEncode(markdown) + "</p>\n";
         }
+    }
+
+    /// <summary>
+    /// Renders one line of Markdown to inline HTML, for text a template places inside its own element
+    /// (the home intro lead). Anything that is not a single paragraph, such as a list or a heading,
+    /// falls back to escaped plain text.
+    /// </summary>
+    /// <param name="markdown">Untrusted Markdown source.</param>
+    public static string RenderInline(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var document = Sanitise(Markdown.Parse(markdown, Pipeline), 0);
+            var blocks = document.Where(block => block is not BlankLineBlock).ToList();
+            var html = document.ToHtml(Pipeline).Trim();
+            if (blocks is [ParagraphBlock] && html.StartsWith("<p>", StringComparison.Ordinal) && html.EndsWith("</p>", StringComparison.Ordinal))
+            {
+                return html[3..^4];
+            }
+        }
+        catch (ArgumentException)
+        {
+            // Markdig rejects pathologically nested input; show it as plain text instead.
+        }
+
+        return WebUtility.HtmlEncode(markdown);
+    }
+
+    /// <summary>Markdown reduced to plain text, for places that cannot show markup, such as a meta description.</summary>
+    /// <param name="markdown">Untrusted Markdown source.</param>
+    public static string ToPlainText(string markdown) =>
+        string.IsNullOrWhiteSpace(markdown) ? string.Empty : Markdown.ToPlainText(markdown, Pipeline).Trim();
+
+    private static MarkdownDocument Sanitise(MarkdownDocument document, int demoteHeadings)
+    {
+        // The page template owns the single h1; a body heading never adds another.
+        foreach (var heading in document.Descendants<HeadingBlock>().ToList())
+        {
+            heading.Level = Math.Clamp(Math.Max(heading.Level, 2) + demoteHeadings, 2, 6);
+        }
+
+        foreach (var link in document.Descendants<LinkInline>().ToList())
+        {
+            if (IsSafe(link.Url))
+            {
+                if (!link.IsImage && IsExternal(link.Url))
+                {
+                    OpenInNewTab(link);
+                }
+
+                continue;
+            }
+
+            if (link.IsImage)
+            {
+                // No image to show: fall back to the alt text as literal text.
+                link.ReplaceBy(new LiteralInline(AltText(link)));
+            }
+            else
+            {
+                link.Url = "#";
+            }
+        }
+
+        foreach (var autolink in document.Descendants<AutolinkInline>().ToList())
+        {
+            if (autolink.IsEmail)
+            {
+                continue;
+            }
+
+            if (!IsSafe(autolink.Url))
+            {
+                autolink.ReplaceBy(new LiteralInline(autolink.Url));
+            }
+            else if (IsExternal(autolink.Url))
+            {
+                // Re-express as a normal link so it gets the same new-tab treatment.
+                var link = new LinkInline { Url = autolink.Url };
+                link.AppendChild(new LiteralInline(autolink.Url));
+                autolink.ReplaceBy(link);
+                OpenInNewTab(link);
+            }
+        }
+
+        return document;
     }
 
     private static bool IsExternal(string? url) =>

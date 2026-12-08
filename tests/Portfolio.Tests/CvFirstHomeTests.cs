@@ -71,6 +71,20 @@ public sealed class CvFirstHomeTests : IDisposable
     }
 
     [Fact]
+    public async Task Home_renders_inline_markdown_in_the_intro()
+    {
+        File.WriteAllText(
+            Path.Combine(_root, "site.yml"),
+            "name: Site Name\ntagline: Site Tagline\nintro: I am **looking** for a *full-time* role.\ntheme: light\nhome: cv\n");
+        using var client = Client();
+
+        var html = await BodyAsync(client, "/");
+
+        Assert.Contains("<p class=\"cv-intro__lead\" data-typing>I am <strong>looking</strong> for a <em>full-time</em> role.</p>", html);
+        Assert.Contains("name=\"description\" content=\"I am looking for a full-time role.\"", html);
+    }
+
+    [Fact]
     public async Task Home_has_no_filter_bar_and_no_project_grid()
     {
         using var client = Client();

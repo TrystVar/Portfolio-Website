@@ -177,7 +177,7 @@ What you took away from it.
 |---|---|---|
 | `name` | yes | Your name, shown as the site title. |
 | `tagline` | yes | Secondary line under the name. |
-| `intro` | yes | Intro text for the home page. |
+| `intro` | yes | Intro text for the home page. Write it as one paragraph; inline Markdown is allowed (`**bold**`, `*italic*`, `[label](https://example.com)`), while raw HTML and any block markup (headings, lists, blank lines) show as plain text. The meta description uses the same text with the markup stripped. |
 | `url` | no | Public base URL of this site (absolute http or https, e.g. `https://example.com`); used for canonical, `og:url` and `og:image`, which are left out when absent. |
 | `summary` | no | Longer text shown as the home intro banner. Blank or absent means no banner: the `intro` shows as a plain paragraph instead. Do not put an email or phone number here. |
 | `nav` | no | List of `{label, path}`, both required. |
@@ -186,7 +186,7 @@ What you took away from it.
 ```yaml
 name: Your Name
 tagline: Game developer
-intro: A short paragraph about you.
+intro: A short paragraph about you, with **one phrase** in bold.
 summary: Optional longer text for the home intro banner.
 nav:
   - label: Projects

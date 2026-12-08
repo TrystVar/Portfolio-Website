@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Portfolio.Web.Content.Media;
 using Portfolio.Web.Content.Models;
+using Portfolio.Web.Content.Rendering;
 using Portfolio.Web.Content.Repository;
 using Portfolio.Web.Filtering;
 
@@ -48,8 +50,8 @@ public class IndexModel(IContentStore content, ContentRootPath contentRoot) : Pa
     /// <summary>True when at least one valid role or type filter is applied.</summary>
     public bool IsFiltered { get; private set; }
 
-    /// <summary>The approved intro: the banner's lead line.</summary>
-    public string Intro { get; } = content.Site.Intro;
+    /// <summary>The approved intro: the banner's lead line, with inline Markdown rendered and raw HTML escaped.</summary>
+    public HtmlString Intro { get; } = new(MarkdownRenderer.RenderInline(content.Site.Intro));
 
     public void OnGet(string[]? role, string[]? type)
     {
