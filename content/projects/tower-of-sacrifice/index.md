@@ -37,9 +37,13 @@ A short dungeon-crawler style horror game, playable in the browser, made by a te
 
 Game designer, sound designer and concept artist in a team of 3.
 
+## Development Process
+
+After the initial design phase, a short pipeline was created in which I created character concepts, our 3D artist modelled them and added them to our project, and our programmer used them in the game. This short, simple pipeline helped us create all of the characters in the game.
+
 ## What I learned
 
-Creative teamwork, working with gameplay limitations of a game jam such as inputs. 
+Creative teamwork, working with the gameplay limitations of a Game Boy-style game, such as inputs.
 
 A working pipeline from concept to development.
 
