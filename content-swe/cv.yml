@@ -63,11 +63,11 @@ education:
 
 skills:
   - group: Languages and frameworks
-    items: [C#, JavaScript, Java, Python, SQL Server, C++ HTML, CSS, .NET, Blazor, Go (course work)]
+    items: [C#, JavaScript, Java, Python, SQL Server, C++, HTML, CSS, .NET 10, Blazor, Go (course work)]
   - group: Tools and backend
     items: [Git, Postman, REST APIs, Linux, CI/CD, AI-assisted development, Agentic coding]
   - group: Practices
-    items: [Dependency injection, OOP, Design patterns, Agile/Scrum]
+    items: [Dependency injection, OOP, Agile/Scrum, Test-driven development, Pair programming, Code reviews]
 
 languages:
   - name: English
