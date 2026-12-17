@@ -5,12 +5,12 @@ experience:
   - title: Co-founder, Product Designer, Programmer and Technical Artist
     organisation: Brygd Interactive
     place: Gothenburg, Sweden
-    start: October 2025
+    start: February 2025
     end: September 2026
     points:
-      - Co-founded and worked in a 4-person team on ESSOMENIC, a roughly 2-hour game that ran at 60 FPS and was nominated top 9 of 200 entries in the Outside the Box category at the Swedish Game Awards.
-      - Shaped the asset pipeline and set up test pipelines and internal processes; ran playtests with at least 10 players.
-      - Took part in stakeholder and investor meetings.
+      - "Co-founded ESSOMENIC with a 4-person team: a roughly 2-hour game, nominated top 9 of 200 entries in Outside the Box at the Swedish Game Awards."
+      - Sped up asset and test turnaround by shaping the asset pipeline and setting up test pipelines; ran playtests with at least 10 players.
+      - Met with stakeholders and investors, who responded positively to the ESSOMENIC concept; designed product, sound direction, interfaces and overall experience.
     tags: [Project management, Game design, GDScript, Godot Engine, Technical art, Playtesting]
   - title: Teaching Assistant
     organisation: University of Gothenburg
@@ -18,7 +18,7 @@ experience:
     start: September 2025
     end: April 2026
     points:
-      - Supported 70 students across Game Research, Computer Graphics and Game Engine Architecture, helping them understand real-time rendering through C++ projects.
+      - Supported roughly 70 students across Game Research, Computer Graphics and Game Engine Architecture, helping them understand real-time rendering through C++ projects; received positive student feedback and course evaluations.
     tags: [Education, C++, Real-time rendering]
 
   - title: Game programmer
@@ -27,8 +27,8 @@ experience:
     start: April 2023
     end: October 2023
     points:
-      - Reworked game menu interactions and visual polish while holding 30 FPS on mobile.
-      - Designed and implemented technical requirements and features using state machines and object-oriented programming.
+      - Reworked game menu interactions and visual polish for smoother navigation, fewer misclicks and a consistent 30 FPS on mobile.
+      - Implemented menu and gameplay features using state machines and object-oriented programming; positive player feedback and reviews.
     tags: [C#, Unity, UI/UX, State machines, OOP]
 
   - title: Fullstack developer
@@ -37,10 +37,10 @@ experience:
     start: June 2021
     end: April 2022
     points:
-      - Built a retry queue for a commerce platform operating on unstable national network infrastructure, making failed API calls recoverable instead of lost.
-      - Applied dependency injection and optimized queries; deployed the service for a commerce website with around 100 daily visitors.
-      - Developed a discontinued-product feature for nopCommerce end to end, covering backend logic and customer-facing components.
-      - Worked in an Agile team using Git; agreed deliverables directly with stakeholders and executives.
+      - Built a retry queue for a commerce platform on unstable national network infrastructure, so failed API calls were recoverable instead of lost.
+      - Optimized queries and applied dependency injection, reducing failed calls and timeouts; deployed the service for a commerce website with around 100 daily visitors.
+      - Shipped the discontinued-product nopCommerce feature end to end, covering backend logic and customer-facing components, agreeing deliverables directly with stakeholders and executives.
+      - Worked in an Agile team using Git.
     tags: [C#, .NET, SQL Server, REST]
 
 education:
@@ -48,10 +48,10 @@ education:
     organisation: Chalmers University of Technology
     place: Gothenburg, Sweden
     start: September 2024
-    end: December 2026
-    note: Graduating, available from Winter 2027
+    end: January 2027
+    note: Expected graduation January 2027, available January 2027
     points:
-      - "Thesis: psychogeography in virtual reality, built with Unreal Engine and industry-standard optimization techniques. Playtested with 7 participants, who reported positively on the immersion of the environment."
+      - "Thesis: psychogeography in VR, built with Unreal Engine and industry-standard optimization techniques; playtested with 7 participants, most reporting awe by their own definition in the environment."
 
   - title: BSc Computer Engineering
     organisation: Shahid Beheshti University
@@ -59,13 +59,13 @@ education:
     start: September 2018
     end: September 2023
     points:
-      - "Thesis: a VR escape room that helps students learn by solving puzzles based on their school material. Course work used Python."
+      - "Thesis: a VR escape room where students learn school material by solving puzzles; course work with Python, Go and C++."
 
 skills:
   - group: Languages and frameworks
-    items: [C#, JavaScript, Java, Python, SQL Server, C++, HTML, CSS, .NET 10, Blazor, Go (course work)]
+    items: [.NET 10, C#, Java, Python, JavaScript, SQL, C++, Blazor, HTML, CSS, Go (course work)]
   - group: Tools and backend
-    items: [Git, Postman, REST APIs, Linux, CI/CD, AI-assisted development, Agentic coding]
+    items: [Git, Postman, REST APIs, SQL Server, Linux, CI/CD, AI-assisted development, Agentic coding]
   - group: Practices
     items: [Dependency injection, OOP, Agile/Scrum, Test-driven development, Pair programming, Code reviews]
 
