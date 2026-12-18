@@ -16,7 +16,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      # Full history so the changed-file diff can reach github.event.before.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -29,6 +32,28 @@ jobs:
       - name: Test
         run: dotnet test Portfolio.sln -c Release
 
+      - name: Detect what changed
+        id: changes
+        run: |
+          BASE="${{ github.event.before }}"
+          if [ -z "$BASE" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            BASE=$(git rev-parse -q --verify HEAD^ || true)
+          fi
+          if [ -n "$BASE" ]; then
+            git diff --name-only "$BASE" HEAD
+          else
+            git ls-files
+          fi > changed.txt
+
+          echo "Changed files:"
+          cat changed.txt
+          if grep -Eq '^content/|^content-swe/' changed.txt; then
+            echo "content=true" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eqv '^content/|^content-swe/' changed.txt; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install SSH key
         run: |
           mkdir -p ~/.ssh
@@ -37,9 +62,39 @@ jobs:
           echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Rsync source to VPS
+      - name: Check if the project already exists on the server
+        id: server
+        run: |
+          if ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "test -f portfolio/deploy/compose.yaml"; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+
+      - name: Rsync content folders
+        if: steps.changes.outputs.content == 'true' || steps.server.outputs.present != 'true'
         run: |
           rsync -az --delete \
+            --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
+            -e "ssh -p $SSH_PORT" \
+            content content-swe "$SSH_USER@$SSH_HOST:portfolio/"
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+
+      # Excluded folders are protected from --delete, so the content synced
+      # by the step above survives code-only deploys.
+      - name: Rsync source code
+        if: steps.changes.outputs.code == 'true' || steps.server.outputs.present != 'true'
+        run: |
+          rsync -az --delete \
+            --exclude 'content/' \
+            --exclude 'content-swe/' \
             --exclude '.git/' \
             --exclude 'bin/' \
             --exclude 'obj/' \
@@ -52,19 +107,37 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
 
       - name: Rebuild and restart containers
+        if: steps.changes.outputs.code == 'true' || steps.server.outputs.present != 'true'
         run: |
-          ssh -p $SSH_PORT "$SSH_USER@$SSH_HOST" \
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             "cd portfolio && docker compose -f deploy/compose.yaml up -d --build --wait"
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
 
-      - name: Smoke check
+      # Content is read at startup, so a content-only change needs a restart
+      # (no rebuild) for the running containers to pick it up.
+      - name: Restart containers to load new content
+        if: steps.changes.outputs.content == 'true' && steps.changes.outputs.code != 'true' && steps.server.outputs.present == 'true'
         run: |
-          ssh -p $SSH_PORT "$SSH_USER@$SSH_HOST" \
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "cd portfolio && docker compose -f deploy/compose.yaml up -d --force-recreate --wait"
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+
+      - name: Smoke check
+        if: steps.changes.outputs.content == 'true' || steps.changes.outputs.code == 'true' || steps.server.outputs.present != 'true'
+        run: |
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             "cd portfolio && bash deploy/smoke.sh"
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
+
+      - name: Nothing to deploy
+        if: steps.changes.outputs.content != 'true' && steps.changes.outputs.code != 'true' && steps.server.outputs.present == 'true'
+        run: echo "No content or code changes in this push; nothing to deploy."
