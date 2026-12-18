@@ -45,7 +45,7 @@ jobs:
             --exclude 'obj/' \
             --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
             -e "ssh -p $SSH_PORT" \
-            ./ "$SSH_USER@$SSH_HOST:/srv/portfolio/"
+            ./ "$SSH_USER@$SSH_HOST:portfolio/"
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -54,7 +54,7 @@ jobs:
       - name: Rebuild and restart containers
         run: |
           ssh -p $SSH_PORT "$SSH_USER@$SSH_HOST" \
-            "cd /srv/portfolio && docker compose -f deploy/compose.yaml up -d --build --wait"
+            "cd portfolio && docker compose -f deploy/compose.yaml up -d --build --wait"
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -63,7 +63,7 @@ jobs:
       - name: Smoke check
         run: |
           ssh -p $SSH_PORT "$SSH_USER@$SSH_HOST" \
-            "cd /srv/portfolio && bash deploy/smoke.sh"
+            "cd portfolio && bash deploy/smoke.sh"
         env:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
