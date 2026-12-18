@@ -30,3 +30,5 @@ This was a personal project of mine in which I intended to showcase my skills an
 - Reinforced my knowledge of .NET 10, Javascript and Razor pages
 
 - Worked with Docker and Caddy to host my own website.
+
+- CI/CD workflows as the website automatically updates on my VPS with every push
