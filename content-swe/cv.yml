@@ -27,7 +27,7 @@ experience:
     start: April 2023
     end: October 2023
     points:
-      - Reworked game menu interactions and visual polish for smoother navigation, fewer misclicks and a consistent 30 FPS on mobile.
+      - Reworked game menu interactions and visual polish for smoother navigation, fewer misclicks and a consistent FPS on mobile.
       - Implemented menu and gameplay features using state machines and object-oriented programming; positive player feedback and reviews.
     tags: [C#, Unity, UI/UX, State machines, OOP]
 
