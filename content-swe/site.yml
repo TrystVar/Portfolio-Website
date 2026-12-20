@@ -1,6 +1,6 @@
 # Software engineering site. Run with Content__Root=content-swe.
 name: Parsa Fadaeikhedmat
-tagline: Software engineer | C# .NET 10, JavaScript, REST APIs, SQL Server, Go
+tagline: Software engineer 
 url: https://code.trystvar.dev
 eyebrow: Gothenburg, Sweden · Available spring 2027
 intro: Master's student in Game Design and Technology at Chalmers (expected graduation January 2027) building reliable backend services. I've built web applications with REST APIs in C# and .NET and SQL Server on an open-source eCommerce site, designing a retry queue that kept orders from being lost on unreliable networks. During my Master's I collaborated on a classmate startup, gaining experience with stakeholders, investors and requirements engineering, and I've built personal projects such as a portfolio website and a wiki website. I am currently looking for a full-time position in Sweden.

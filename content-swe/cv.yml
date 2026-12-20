@@ -11,7 +11,7 @@ experience:
       - "Co-founded ESSOMENIC with a 4-person team: a roughly 2-hour game, nominated top 9 of 200 entries in Outside the Box at the Swedish Game Awards."
       - Sped up asset and test turnaround by shaping the asset pipeline and setting up test pipelines; ran playtests with at least 10 players.
       - Met with stakeholders and investors, who responded positively to the ESSOMENIC concept; designed product, sound direction, interfaces and overall experience.
-    tags: [Project management, Game design, GDScript, Godot Engine, Technical art, Playtesting]
+    tags: [Project management, GDScript, Godot Engine, Technical art]
   - title: Teaching Assistant
     organisation: University of Gothenburg
     place: Gothenburg, Sweden
@@ -21,7 +21,7 @@ experience:
       - Supported roughly 70 students across Game Research, Computer Graphics and Game Engine Architecture, helping them understand real-time rendering through C++ projects; received positive student feedback and course evaluations.
     tags: [Education, C++, Real-time rendering]
 
-  - title: Game programmer
+  - title: Unity programmer
     organisation: Rhino Games
     place: Tehran, Iran
     start: April 2023
